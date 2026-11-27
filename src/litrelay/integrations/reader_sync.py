@@ -97,9 +97,10 @@ def sync_chapters(
         ):
             fresh = False
             cached = call("GET", f"/audio-status/{row['id']}", None)
-            if _norm(row["content"]) != _norm(payload["content"]) and (
-                cached["ready"] or cached["state"] == "generating"
-            ):
+            if (
+                _norm(row["content"]) != _norm(payload["content"])
+                or _norm(row["title"]) != _norm(payload["title"])
+            ) and (cached["ready"] or cached["state"] == "generating"):
                 if archive_book_id is None:
                     raise ValueError(
                         f"Chapter {n} has cached audio; provide an archive book ID before replacing its text"

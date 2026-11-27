@@ -59,7 +59,15 @@ def test_sync_reconciles_unknown_create_and_repeated_run_never_duplicates(tmp_pa
     assert jobs and all("ttl_seconds" not in x and "ttl" not in x for x in jobs)
 
 
-def test_changed_text_with_cached_audio_requires_explicit_archive(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("old_title", "old_content"),
+    [
+        ("Глава 1. Начало", "<p>Старый текст.</p>"),
+        ("Глава 1. Начало (голосуйте за главу)", "<p>Новый полный текст.</p>"),
+    ],
+)
+@pytest.mark.parametrize("audio_state", ["ready", "generating"])
+def test_changed_spoken_text_requires_explicit_archive(tmp_path: Path, old_title, old_content, audio_state) -> None:
     chapters = tmp_path / "chapters"
     chapters.mkdir()
     (chapters / "0001.txt").write_text("Глава 1. Начало\n\nНовый полный текст.")
@@ -69,14 +77,14 @@ def test_changed_text_with_cached_audio_requires_explicit_archive(tmp_path: Path
             return [
                 {
                     "id": 10,
-                    "title": "Глава 1. Начало",
-                    "content": "<p>Старый текст.</p>",
+                    "title": old_title,
+                    "content": old_content,
                     "book": 1,
                     "status": "publish",
                 }
             ]
         if "audio-status" in path:
-            return {"ready": True, "state": "ready", "timed": True, "position": 0}
+            return {"ready": audio_state == "ready", "state": audio_state, "timed": True, "position": 0}
         if method == "GET" and path == "/chapters/10":
             return call("GET", "/books/1/chapters")[0]
         raise AssertionError("Mutation must not happen")
